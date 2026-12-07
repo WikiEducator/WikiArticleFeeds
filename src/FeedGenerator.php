@@ -15,6 +15,7 @@ use DateTimeZone;
 use Exception;
 use MediaWiki\Feed\ChannelFeed;
 use MediaWiki\Feed\FeedItem;
+use MediaWiki\Output\OutputPage;
 use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Parser\Sanitizer;
 use MediaWiki\Revision\RevisionLookup;
@@ -122,10 +123,12 @@ class FeedGenerator {
 	 * @param class-string<ChannelFeed> $feedClass
 	 * @param string[] $filterTags if not empty, only items with one of these tags are included
 	 * @param RevisionRecord $latestEdit see getLatestEdit()
+	 * @param OutputPage $output the feed classes send their HTTP headers through it
 	 * @return string XML
 	 */
 	public function generate(
-		WikiPage $page, string $feedClass, array $filterTags, RevisionRecord $latestEdit
+		WikiPage $page, string $feedClass, array $filterTags, RevisionRecord $latestEdit,
+		OutputPage $output
 	): string {
 		$title = $page->getTitle();
 		$pageUrl = $title->getFullURL();
@@ -176,11 +179,11 @@ class FeedGenerator {
 		# Feeds print their output
 		ob_start();
 		try {
-			$feed->outHeader();
+			$feed->outputHeader( $output );
 			foreach ( $items as $item ) {
-				$feed->outItem( $item );
+				$feed->outputItem( $item, $output );
 			}
-			$feed->outFooter();
+			$feed->outputFooter( $output );
 			return ob_get_contents();
 		} finally {
 			ob_end_clean();

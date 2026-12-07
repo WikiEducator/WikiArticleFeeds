@@ -84,7 +84,8 @@ class FeedAction extends FormlessAction {
 			throw new HttpError( 404, 'There is no such page.' );
 		}
 		$lastModified = max( $page->getTouched(), $latestEdit->getTimestamp() );
-		$generate = static fn () => $generator->generate( $page, $feedClass, $filterTags, $latestEdit );
+		$output = $this->getOutput();
+		$generate = static fn () => $generator->generate( $page, $feedClass, $filterTags, $latestEdit, $output );
 
 		if ( $config->get( 'WikiArticleFeedsSkipCache' ) ) {
 			$xml = $generate();
@@ -105,7 +106,7 @@ class FeedAction extends FormlessAction {
 		# Takes over from OutputPage, like the feeds of MediaWiki itself
 		/** @var ChannelFeed $feed */
 		$feed = new $feedClass( '', '', '' );
-		$feed->httpHeaders();
+		$feed->sendHttpHeaders( $output );
 		print $xml;
 
 		return null;
