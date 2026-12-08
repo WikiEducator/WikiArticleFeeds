@@ -21,6 +21,7 @@ use MediaWiki\Revision\RevisionLookup;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Utils\UrlUtils;
 use MessageLocalizer;
+use Wikimedia\AtEase\AtEase;
 use WikiPage;
 
 /**
@@ -175,8 +176,23 @@ class FeedGenerator {
 
 		# Feeds print their output
 		ob_start();
+		# outHeader() also sends the HTTP headers (ChannelFeed::httpHeaders()).
+		# FeedAction sends those itself when it serves the cached XML, so here
+		# they are only a side effect. When WANObjectCache regenerates the feed
+		# in a deferred update after the response has gone out, header() would
+		# warn "headers already sent"; silence just that case.
+		$quiet = headers_sent();
+		if ( $quiet ) {
+			AtEase::suppressWarnings();
+		}
 		try {
-			$feed->outHeader();
+			try {
+				$feed->outHeader();
+			} finally {
+				if ( $quiet ) {
+					AtEase::restoreWarnings();
+				}
+			}
 			foreach ( $items as $item ) {
 				$feed->outItem( $item );
 			}
