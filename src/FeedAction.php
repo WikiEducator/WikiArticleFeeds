@@ -10,12 +10,12 @@
 
 namespace MediaWiki\Extension\WikiArticleFeeds;
 
-use Article;
-use FormlessAction;
-use HttpError;
+use MediaWiki\Actions\FormlessAction;
 use MediaWiki\Context\IContextSource;
+use MediaWiki\Exception\HttpError;
 use MediaWiki\Feed\ChannelFeed;
 use MediaWiki\MainConfigNames;
+use MediaWiki\Page\Article;
 use MediaWiki\Page\RedirectLookup;
 use MediaWiki\Page\WikiPageFactory;
 use MediaWiki\Revision\RevisionLookup;

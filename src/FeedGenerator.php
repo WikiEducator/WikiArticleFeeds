@@ -15,14 +15,15 @@ use DateTimeZone;
 use Exception;
 use MediaWiki\Feed\ChannelFeed;
 use MediaWiki\Feed\FeedItem;
+use MediaWiki\Language\MessageLocalizer;
 use MediaWiki\Output\OutputPage;
+use MediaWiki\Page\WikiPage;
 use MediaWiki\Parser\ParserOptions;
 use MediaWiki\Parser\Sanitizer;
 use MediaWiki\Revision\RevisionLookup;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Utils\UrlUtils;
-use MessageLocalizer;
-use WikiPage;
+use Wikimedia\AtEase\AtEase;
 
 /**
  * Turns the rendered HTML of a wiki page into an RSS or Atom feed.
@@ -178,8 +179,23 @@ class FeedGenerator {
 
 		# Feeds print their output
 		ob_start();
+		# outputHeader() also sends the HTTP headers (ChannelFeed::sendHttpHeaders()).
+		# FeedAction sends those itself when it serves the cached XML, so here
+		# they are only a side effect. When WANObjectCache regenerates the feed
+		# in a deferred update after the response has gone out, header() would
+		# warn "headers already sent"; silence just that case.
+		$quiet = headers_sent();
+		if ( $quiet ) {
+			AtEase::suppressWarnings();
+		}
 		try {
-			$feed->outputHeader( $output );
+			try {
+				$feed->outputHeader( $output );
+			} finally {
+				if ( $quiet ) {
+					AtEase::restoreWarnings();
+				}
+			}
 			foreach ( $items as $item ) {
 				$feed->outputItem( $item, $output );
 			}
